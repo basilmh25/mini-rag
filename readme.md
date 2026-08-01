@@ -1,1 +1,26 @@
-dja
+# mini-rag
+
+## requirements
+
+- python 3.8 or later
+
+#### install python using miniconda
+1) Download and install Miniconda from [here](https://docs.conda.io/en/latest/miniconda.html).
+2) Create a new conda environment with Python 3.8:
+```bash
+conda create -n myenv python=3.8
+```
+3) Activate the new environment:
+```bash
+conda activate myenv
+```
+#### (Optional) Setup you command line interface for better readability
+
+```bash
+export PS1="\[\033[01;32m\]\u@\h:\w\n\[\033[00m\]\$ "
+```
+## Installation
+#### Install the required packages
+```bash
+pip install -r requirements.txt
+```
