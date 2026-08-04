@@ -4,7 +4,7 @@ import os
 from helpers.config import get_settings, Settings
 from controllers import DataController, ProjectController
 import aiofiles
-from models import ResponseSignal
+from models.enums.ResponseEnums import ResponseSignal
 import logging
 
 logger = logging.getLogger('uvicorn.error')
@@ -59,3 +59,4 @@ async def upload_data(project_id: str, file: UploadFile,
                 "file_id": file_id
             }
         )
+
