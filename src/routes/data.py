@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, Depends, UploadFile, status
+from fastapi import FastAPI, APIRouter, Depends, UploadFile, status , Request
 from fastapi.responses import JSONResponse
 import os
 from helpers.config import get_settings, Settings
@@ -7,6 +7,10 @@ import aiofiles
 from models.enums.ResponseEnums import ResponseSignal
 import logging
 from routes.schemes.data import ProcessRequest
+from models.ProjectModel import ProjectModel
+from models.ChunkModel import ChunkModel
+from models.db_schemes.data_chunks import DataChunk
+
 
 logger = logging.getLogger('uvicorn.error')
 
@@ -16,12 +20,15 @@ data_router = APIRouter(
 )
 
 @data_router.post("/upload/{project_id}")
-async def upload_data(project_id: str, file: UploadFile,
+async def upload_data(request: Request,project_id: str, file: UploadFile,
                       app_settings: Settings = Depends(get_settings)):
         
     
     # validate the file properties
     data_controller = DataController()
+    Project_Model = await ProjectModel.create_instance(request.app.mongo_client )
+    projects = await Project_Model.get_project_or_create_one(project_id)
+
 
     is_valid, result_signal = data_controller.validate_uploaded_file(file=file)
 
@@ -62,10 +69,13 @@ async def upload_data(project_id: str, file: UploadFile,
         )
 
 @data_router.post("/process/{project_id}")
-async def process_data(project_id: str, request: ProcessRequest):
-    file_id = request.file_id
-    chunk_size = request.chunk_size
-    chunk_overlap = request.chunk_overlap
+async def process_data(request: Request,project_id: str, request_process: ProcessRequest):
+    file_id = request_process.file_id
+    chunk_size = request_process.chunk_size
+    chunk_overlap = request_process.chunk_overlap
+    Project_Model = await ProjectModel.create_instance(request.app.mongo_client )
+    projects = await Project_Model.get_project_or_create_one(project_id)
+    do_reset = request_process.do_reset
 
     process_controller = ProcessController.ProcessController(project_id=project_id)
     file_content = process_controller.get_file_content(file_id=file_id)
@@ -79,9 +89,33 @@ async def process_data(project_id: str, request: ProcessRequest):
             }
         )
 
+    file_chunks_records = [
+        DataChunk(
+            chunk_text=chunk.page_content,
+            chunk_metadata=chunk.metadata,
+            chunk_order=i+1,
+            chunk_project_id=projects.id,
+        )
+        for i, chunk in enumerate(file_chunks)
+    ]
+    chunk_Model = await ChunkModel.create_instance(db_client=request.app.mongo_client )
+    
+    if do_reset == 1:
+        _ = await chunk_Model.delete_chunks_by_project_id(
+            project_id=projects.id
+        )
+
+    no_records = await chunk_Model.insert_many_chunks(chunks=file_chunks_records)
+
     return JSONResponse(
         content={
             "signal": ResponseSignal.PROCESSING_SUCCESS.value,
-            "file_chunks": [chunk.page_content for chunk in file_chunks]
+            "inserted_chunks": no_records
         }
     )
+    # return JSONResponse(
+    #     content={
+    #         "signal": ResponseSignal.PROCESSING_SUCCESS.value,
+    #         "file_chunks": [chunk.page_content for chunk in file_chunks]
+    #     }
+    # )
