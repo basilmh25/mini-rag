@@ -1,7 +1,7 @@
-from ..LLMInterface import LLMInterface
+from stores.llm.LLMinterface import LLMInterface
 from ..LLMEnums import CoHereEnums, DocumentTypeEnum
 import cohere
-import logging
+import logging 
 
 class CoHereProvider(LLMInterface):
 
@@ -22,6 +22,7 @@ class CoHereProvider(LLMInterface):
         self.embedding_size = None
 
         self.client = cohere.Client(api_key=self.api_key)
+        self.enums = CoHereEnums
 
         self.logger = logging.getLogger(__name__)
 

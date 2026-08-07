@@ -30,7 +30,8 @@ async def upload_data(request: Request,project_id: str, file: UploadFile,
     
     # validate the file properties
     data_controller = DataController()
-    Project_Model = await ProjectModel.create_instance(request.app.mongo_client )
+    Project_Model = await ProjectModel.create_instance(
+        request.app.mongo_client )
     projects = await Project_Model.get_project_or_create_one(project_id)
 
 
